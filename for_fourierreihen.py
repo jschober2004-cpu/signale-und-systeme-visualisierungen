@@ -793,6 +793,9 @@ def _tex(expr):
     return s
 
 
+_DELTA, _THIN = r"\delta(", r"\,"     # außerhalb der f-Strings (Python < 3.12)
+
+
 def _ltex(expr):
     """Kompakt für Integrationsgrenzen: 1/2 statt Bruchstrich."""
     return sp.latex(expr, fold_short_frac=True).replace(" ", "")
@@ -928,7 +931,7 @@ def _real_series(ast, T, base, flags):
         c1.append(("t", "Dirac-Impulse in der Grundperiode:" if pz else
                         "x(t) besteht in der Grundperiode nur aus Dirac-Impulsen:"))
         for t0, w in imps:
-            c1.append(("m", fr"${_prod(w, r'\delta(' + _dtex(t0) + ')')}"
+            c1.append(("m", fr"${_prod(w, _DELTA + _dtex(t0) + ')')}"
                             fr"\quad\mathrm{{bei}}\quad t={_tex(t0)}$"))
 
     full_f = {"one": fr"\frac{{2}}{{{Tt}}}", "cos": fr"\frac{{2}}{{{Tt}}}",
@@ -942,7 +945,7 @@ def _real_series(ast, T, base, flags):
         ints = [fr"\int_{{{_ltex(p)}}}^{{{_ltex(q)}}}{_prod(f, tr)}\,\mathrm{{d}}t"
                 for p, q, f in pieces_full if f != 0]
         ints += [fr"\int_{{{_ltex(lo)}}}^{{{_ltex(hi)}}}"
-                 fr"{_prod(w, r'\delta(' + _dtex(t0) + ')' + (r'\,' + tr if tr else ''))}\,\mathrm{{d}}t"
+                 fr"{_prod(w, _DELTA + _dtex(t0) + ')' + (_THIN + tr if tr else ''))}\,\mathrm{{d}}t"
                  for t0, w in imps]
         ints = ints or ["0"]
         body = "+".join(ints)
@@ -1020,7 +1023,7 @@ def _real_series(ast, T, base, flags):
             v = w * trig.subs(_t, t0)
             total += v
             c3.append(("t", "Dirac-Impuls → Ausblendeigenschaft  ∫ w·δ(t − t₀)·f(t) dt = w·f(t₀):"))
-            c3.append(("m", fr"$\int {_prod(w, r'\delta(' + _dtex(t0) + ')')}{integr}\,\mathrm{{d}}t"
+            c3.append(("m", fr"$\int {_prod(w, _DELTA + _dtex(t0) + ')')}{integr}\,\mathrm{{d}}t"
                             fr"={_tex(sp.simplify(v.subs(_k, _kp)))}$"))
         coef = fac[kind] * total
         if brackets_kp:

@@ -1602,6 +1602,8 @@ TH_LTI = (
     "Ein LZI-System ist durch seine Impulsantwort h(t) = 𝒯{δ(t)} vollständig beschrieben: "
     "y(t) = (x ∗ h)(t) – die Faltung (siehe Zeitkontinuierliche Faltung)."
 )
+SYS_T = "𝒯" if tk.TkVersion >= 9 else "T"      # Tk 8.6: keine Zeichen jenseits U+FFFF
+TH_ZIZO, TH_LIN, TH_TI, TH_LTI = (s_.replace("𝒯", SYS_T) for s_ in (TH_ZIZO, TH_LIN, TH_TI, TH_LTI))
 PILL = {
     "yes": ("#ECFDF5", OK_COL, "#A7F3D0"),
     "no": ("#FEF2F2", R_COL, "#FECACA"),
@@ -1684,7 +1686,7 @@ class App(tk.Tk):
         self.side.pack(side="left", fill="y", padx=(px(14), 0), pady=px(12))
         inner = self.side.inner
 
-        c = self._card(inner, "System  –  y = 𝒯{x}")
+        c = self._card(inner, f"System  –  y = {SYS_T}{{x}}")
         self.inp = SysInput(self, c, S_COL)
         self.inp.frame.pack(fill="x")
         tk.Label(c, text="x ist nur der Platzhalter für ein beliebiges Eingangssignal.",
