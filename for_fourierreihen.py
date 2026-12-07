@@ -1481,7 +1481,8 @@ class MathBlock:
             if r"\int_" in s or r"\right]_" in s:      # Grenzen oben/unten brauchen Platz
                 f = 3.9
         n = s.count("\n") + 1 if kind in ("t", "h") else 1
-        return fs * DPI / 72.0 * f * n + (px(4) if kind == "t" else 0)
+        d = self.fig.dpi                         # tatsächliche dpi (inkl. Bildschirm-Skalierung)
+        return fs * d / 72.0 * f * n + (px(4) if kind == "t" else 0)
 
     def render(self):
         self._job = None
@@ -1494,7 +1495,7 @@ class MathBlock:
         hs = [self._height(k, s) for k, s in self.items]
         H = sum(hs) + px(14)
         self.fig.clear()
-        self.fig.set_size_inches(W / DPI, H / DPI)
+        self.fig.set_size_inches(W / self.fig.dpi, H / self.fig.dpi)
         self.w.configure(width=W, height=int(H))
         texts, y = [], H - px(2)
         for (kind, s), h in zip(self.items, hs):

@@ -4,6 +4,8 @@ Interaktive Python-Programme zu *Signale und Systeme*.
 Funktionen werden frei als Formel eingegeben – per Tastatur oder über ein Bildschirm-Tastenfeld
 wie bei GeoGebra – und Schritt für Schritt visualisiert.
 
+![Fourierreihe: rotierende Zeiger und Teilsumme](bilder/for_zeiger.gif)
+
 ## Schnellstart
 
 1. [Python 3](https://www.python.org/downloads/) installieren (unter Windows bei der Installation
@@ -19,6 +21,8 @@ Auf der Startseite ein Thema wählen – jedes öffnet sich in einem eigenen Fen
 ## Programme
 
 ### Startseite (`start.py`)
+
+![Startseite mit allen Themen](bilder/startseite.png)
 
 ```bash
 python start.py
@@ -39,6 +43,8 @@ laufen. Die diskrete Faltung ist als Einstieg markiert: Sie erklärt anschaulich
 | 4 | FOR | Fourierreihen | `for_fourierreihen.py` |
 
 ### VSS – Verschiebung und Skalierung von Signalen (`vss_verschiebung_skalierung.py`)
+
+![VSS: Rampe gespiegelt und verschoben](bilder/vss.png)
 
 Verschieben, Strecken, Stauchen, Spiegeln und Skalieren eines Signals:
 
@@ -69,6 +75,8 @@ Selbsttest: `python vss_verschiebung_skalierung.py --test`.
 
 ### LZI – Linearität und Zeitinvarianz (`lzi_linearitaet_zeitinvarianz.py`)
 
+![LZI: Prüfung von y(t) = x(2t)](bilder/lzi.png)
+
 Prüft ein System $y(t) = T\{x(t)\}$ auf Linearität und Zeitinvarianz. Eingegeben wird die
 Systemgleichung; $x$ ist nur der Platzhalter für ein beliebiges Eingangssignal, z. B. `x(2t)`,
 `x(t)^2` oder `∫(-∞; t-1; x(τ-2))`. SymPy rechnet das übliche Prüfschema durch:
@@ -96,6 +104,8 @@ Integrationsgrenze usw.
 Typische Beispielsysteme sind als Knöpfe hinterlegt.
 Selbsttest mit 24 Systemen: `python lzi_linearitaet_zeitinvarianz.py --test`.
 ### Diskrete Faltung – Faltungssumme (`fal_faltungssumme.py`)
+
+![Diskrete Faltung am Beispiel zweier Würfel](bilder/fal_faltungssumme.png)
 
 Die Verteilung der Augensumme $S = X + Y$ zweier fairer Würfel ist die diskrete Faltung der
 Einzelverteilungen:
@@ -136,6 +146,8 @@ Selbsttest gegen die exakten Werte: `python fal_faltungssumme.py --test`.
 
 ### FAL – Zeitkontinuierliche Faltung – Faltungsintegral (`fal_faltungsintegral.py`)
 
+![Faltungsintegral: Integration und Ergebnis](bilder/fal_faltungsintegral.png)
+
 Visualisiert die Faltung
 
 $$
@@ -156,6 +168,8 @@ gezeichnet, die Pfeilhöhe ist das Gewicht.
 
 ### FOR – Fourierreihen (`for_fourierreihen.py`)
 
+![Fourierreihen: rotierende Zeiger, Teilsumme und Koeffizientenrechnung](bilder/for_zeiger.png)
+
 Zerlegt ein periodisches Signal in seine Fourierreihe
 
 $$
@@ -165,7 +179,15 @@ c_k = \frac{1}{T} \int_{T} x(t)\, e^{-\mathrm{j} k \omega_0 t}\, \mathrm{d}t
 $$
 
 und baut sie Summand für Summand auf – als rotierende Zeiger in der komplexen Ebene und als
-Teilsumme $S_N(t)$ im Zeitbereich.
+Teilsumme $S_N(t)$ im Zeitbereich. Darunter wird für den jeweils neuesten Summanden $k = N$
+vorgerechnet, wie $c_N$ entsteht und warum manche Zeiger wegfallen.
+
+Der Reiter „Reell – Rechenweg“ rechnet die reelle Fourierreihe mit SymPy allgemein aus:
+Ansatz, Symmetrie, Stammfunktion, Grenzen einsetzen, Vereinfachen mit $\sin(k\pi) = 0$ und
+$\cos(k\pi) = (-1)^k$, Fallunterscheidung gerade/ungerade und die fertige Reihe. Eine Tabelle
+vergleicht die Formel mit den numerischen Koeffizienten.
+
+![Fourierreihen: reeller Rechenweg](bilder/for_rechenweg.png)
 
 ## Eingabe
 
