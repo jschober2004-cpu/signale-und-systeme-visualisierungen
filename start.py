@@ -65,21 +65,21 @@ TOPICS = [
     dict(code="VSS", color="#2563EB", file="vss_verschiebung_skalierung.py",
          title="Verschiebung und Skalierung von Signalen",
          tag=None,
-         formula=r"$y(t) = A\,x\!\left(\dfrac{t-t_0}{T}\right) + c$",
+         formula=r"$y(t) = A\,x\!\left(\dfrac{t-t_0}{T}\right) + a_0$",
          text="Ein Signal x(t) als Formel eingeben und verschieben, strecken, stauchen und "
               "spiegeln. Die Formel erscheint in beiden Schreibweisen, Dirac-Impulse mit "
               "richtigem Gewicht."),
     dict(code="LZI", color=ACCENT, file="lzi_linearitaet_zeitinvarianz.py",
          title="Linearität und Zeitinvarianz",
          tag=None,
-         formula=r"$T\{a\,x_1+b\,x_2\}\overset{?}{=}a\,T\{x_1\}+b\,T\{x_2\}$",
+         formula=r"$\mathcal{T}\{a\,x_1+b\,x_2\}\overset{?}{=}a\,\mathcal{T}\{x_1\}+b\,\mathcal{T}\{x_2\}$",
          text="Systemgleichung eingeben, das Prüfschema wird symbolisch "
               "durchgerechnet: ZIZO, LKE = LKA und ZVE = ZVA, mit Gegenbeispiel und "
               "Begründung, woran es liegt."),
     dict(code="FAL", color="#D97706", file="fal_faltungssumme.py",
          title="Diskrete Faltung – Faltungssumme",
          tag="Einstieg in die Faltung",
-         formula=r"$y[n] = \sum_{k} x[k]\,h[n-k]$",
+         formula=r"$y[n] = \sum_{k=-\infty}^{\infty} x[k]\,h[n-k]$",
          text="Warum man überhaupt faltet: Die Verteilung der Augensumme mehrerer Würfel ist "
               "die Faltung der Einzelverteilungen. Spiegeln, Verschieben, Multiplizieren und "
               "Summieren an einem greifbaren Beispiel."),
@@ -93,7 +93,7 @@ TOPICS = [
     dict(code="FOR", color="#DB2777", file="for_fourierreihen.py",
          title="Fourierreihen",
          tag=None,
-         formula=r"$x(t) = \sum_{k=-\infty}^{\infty} c_k\,e^{\mathrm{j}k\omega_0 t}$",
+         formula=r"$x(t) = \sum_{k=-\infty}^{\infty} X_k\,e^{\mathrm{j}k\omega_0 t}$",
          text="Ein periodisches Signal Summand für Summand aus rotierenden Zeigern aufbauen; "
               "Koeffizienten komplex und reell mit ausführlichem Rechenweg."),
 ]

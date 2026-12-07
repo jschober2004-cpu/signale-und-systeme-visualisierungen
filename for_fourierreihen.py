@@ -1,9 +1,9 @@
 """
 Fourierreihen – wie sich ein beliebiges periodisches Signal aus Schwingungen zusammensetzt
 
-    x(t) = Σ c_k · e^{jkω₀t}  =  c₀ + Σ_{k≥1} 2|c_k| · cos(kω₀t + φ_k),      c_k = |c_k|·e^{jφ_k}
+    x(t) = Σ X_k · e^{jkω₀t}  =  X₀ + Σ_{k≥1} 2|X_k| · cos(kω₀t + φ_k),      X_k = |X_k|·e^{jφ_k}
 
-    c_k = (1/T) ∫_T x(t) · e^{−jkω₀t} dt        (numerisch berechnet)
+    X_k = (1/T) ∫_T x(t) · e^{−jkω₀t} dt        (numerisch berechnet)
 
 Links wird eine Periode von x(t) frei als Formel eingegeben (Tastatur oder Bildschirm-Tastenfeld,
 wie bei der zeitkontinuierlichen Faltung). Die Funktion wird mit der Periode T periodisch fortgesetzt und
@@ -896,22 +896,24 @@ def _real_series(ast, T, base, flags):
     short = (even or odd) and not imps
     if short:
         I_lo, I_hi = sp.Integer(0), T_ / 2
-        fac = {"one": 2 / T_, "cos": 4 / T_, "sin": 4 / T_}
-        ftex = {"one": r"\frac{2}{T}", "cos": r"\frac{4}{T}", "sin": r"\frac{4}{T}"}
-        fnum = {"one": fr"\frac{{2}}{{{Tt}}}", "cos": fr"\frac{{4}}{{{Tt}}}",
+        fac = {"one": 4 / T_, "cos": 4 / T_, "sin": 4 / T_}
+        ftex = {"one": r"\frac{4}{T}", "cos": r"\frac{4}{T}", "sin": r"\frac{4}{T}"}
+        fnum = {"one": fr"\frac{{4}}{{{Tt}}}", "cos": fr"\frac{{4}}{{{Tt}}}",
                 "sin": fr"\frac{{4}}{{{Tt}}}"}
     else:
         I_lo, I_hi = lo, hi
-        fac = {"one": 1 / T_, "cos": 2 / T_, "sin": 2 / T_}
-        ftex = {"one": r"\frac{1}{T}", "cos": r"\frac{2}{T}", "sin": r"\frac{2}{T}"}
-        fnum = {"one": fr"\frac{{1}}{{{Tt}}}", "cos": fr"\frac{{2}}{{{Tt}}}",
+        fac = {"one": 2 / T_, "cos": 2 / T_, "sin": 2 / T_}
+        ftex = {"one": r"\frac{2}{T}", "cos": r"\frac{2}{T}", "sin": r"\frac{2}{T}"}
+        fnum = {"one": fr"\frac{{2}}{{{Tt}}}", "cos": fr"\frac{{2}}{{{Tt}}}",
                 "sin": fr"\frac{{2}}{{{Tt}}}"}
     pieces_full = _pieces(ast, lo, hi)
     pieces = _pieces(ast, I_lo, I_hi) if short else pieces_full
     nz = [pc for pc in pieces if pc[2] != 0]
 
     # ---------------- 1. Ansatz
-    c1 = [("m", fr"$T={Tt},\qquad \omega_0=\frac{{2\pi}}{{T}}={_tex(w0)}$"),
+    c1 = [("m", r"$x(t)=\frac{a_0}{2}+\sum_{k=1}^{\infty}\left[a_k\cos(k\omega_0 t)"
+                r"+b_k\sin(k\omega_0 t)\right]$"),
+          ("m", fr"$T={Tt},\qquad \omega_0=\frac{{2\pi}}{{T}}={_tex(w0)}$"),
           ("t", "Grundperiode (über sie wird integriert):"),
           ("m", fr"${_tex(lo)}\leq t<{_tex(hi)}$")]
     pz = [pc for pc in pieces_full if pc[2] != 0]
@@ -929,24 +931,24 @@ def _real_series(ast, T, base, flags):
             c1.append(("m", fr"${_prod(w, r'\delta(' + _dtex(t0) + ')')}"
                             fr"\quad\mathrm{{bei}}\quad t={_tex(t0)}$"))
 
-    full_f = {"one": fr"\frac{{1}}{{{Tt}}}", "cos": fr"\frac{{2}}{{{Tt}}}",
+    full_f = {"one": fr"\frac{{2}}{{{Tt}}}", "cos": fr"\frac{{2}}{{{Tt}}}",
               "sin": fr"\frac{{2}}{{{Tt}}}"}
 
     def ansatz_line(kind, name):
         integr = {"one": "", "cos": r"\," + cosT, "sin": r"\," + sinT}[kind]
         gen = {"one": "", "cos": r"\cos(k\omega_0 t)", "sin": r"\sin(k\omega_0 t)"}[kind]
-        gfac = {"one": r"\frac{1}{T}", "cos": r"\frac{2}{T}", "sin": r"\frac{2}{T}"}[kind]
+        gfac = {"one": r"\frac{2}{T}", "cos": r"\frac{2}{T}", "sin": r"\frac{2}{T}"}[kind]
         tr = {"one": "", "cos": cosT, "sin": sinT}[kind]
-        ints = [fr"\int_{{{_ltex(p)}}}^{{{_ltex(q)}}}{_prod(f, tr)}\,dt"
+        ints = [fr"\int_{{{_ltex(p)}}}^{{{_ltex(q)}}}{_prod(f, tr)}\,\mathrm{{d}}t"
                 for p, q, f in pieces_full if f != 0]
         ints += [fr"\int_{{{_ltex(lo)}}}^{{{_ltex(hi)}}}"
-                 fr"{_prod(w, r'\delta(' + _dtex(t0) + ')' + (r'\,' + tr if tr else ''))}\,dt"
+                 fr"{_prod(w, r'\delta(' + _dtex(t0) + ')' + (r'\,' + tr if tr else ''))}\,\mathrm{{d}}t"
                  for t0, w in imps]
         ints = ints or ["0"]
         body = "+".join(ints)
         if len(ints) > 1:
             body = r"\left(" + body + r"\right)"
-        return ("m", fr"${name}={gfac}\int_T x(t){gen}\,dt={full_f[kind]}\,{body}$")
+        return ("m", fr"${name}={gfac}\int_T x(t){gen}\,\mathrm{{d}}t={full_f[kind]}\,{body}$")
 
     c1 += [ansatz_line("one", "a_0"), ansatz_line("cos", "a_k"), ansatz_line("sin", "b_k")]
 
@@ -957,14 +959,14 @@ def _real_series(ast, T, base, flags):
                      "sein Integral über eine Periode ist 0.\n"
                      "→ b_k = 0, dieses Integral spart man sich ganz. "
                      "x(t)·cos(kω₀t) ist gerade → es reicht die halbe Periode (doppelt gezählt):"),
-               ("m", r"$b_k=0,\qquad a_0=\frac{2}{T}\int_0^{T/2}x(t)\,dt,\qquad "
-                     r"a_k=\frac{4}{T}\int_0^{T/2}x(t)\cos(k\omega_0 t)\,dt$")]
+               ("m", r"$b_k=0,\qquad a_0=\frac{4}{T}\int_0^{T/2}x(t)\,\mathrm{d}t,\qquad "
+                     r"a_k=\frac{4}{T}\int_0^{T/2}x(t)\cos(k\omega_0 t)\,\mathrm{d}t$")]
     elif odd and not even:
         c2 += [("t", "x(t) ist ungerade:  x(−t) = −x(t).  Dann ist x(t)·cos(kω₀t) ungerade → "
                      "Integral 0.\n→ a_0 = 0 und a_k = 0, diese beiden Integrale spart man "
                      "sich. x(t)·sin(kω₀t) ist gerade → halbe Periode genügt:"),
                ("m", r"$a_0=0,\qquad a_k=0,\qquad "
-                     r"b_k=\frac{4}{T}\int_0^{T/2}x(t)\sin(k\omega_0 t)\,dt$")]
+                     r"b_k=\frac{4}{T}\int_0^{T/2}x(t)\sin(k\omega_0 t)\,\mathrm{d}t$")]
     else:
         c2 += [("t", "x(t) ist weder gerade noch ungerade → alle drei Integrale a₀, a_k, b_k "
                      "über die volle Periode.")]
@@ -973,7 +975,7 @@ def _real_series(ast, T, base, flags):
                         "gerechnet (ein Impuls am Rand würde sonst nur halb zählen)."))
     if hw:
         c2.append(("t", "Halbwellensymmetrie (nach Abzug des Gleichanteils):  "
-                        "x(t + T/2) − a₀ = −(x(t) − a₀).\n"
+                        "x(t + T/2) − a₀/2 = −(x(t) − a₀/2).\n"
                         "→ Für gerade k heben sich die beiden Halbperioden auf: "
                         "a_k = b_k = 0 für k = 2, 4, 6, …"))
 
@@ -999,7 +1001,7 @@ def _real_series(ast, T, base, flags):
             tech = _technique(f, kind)
             if tech:
                 c3.append(("t", tech + ":"))
-            c3.append(("m", fr"$\int {_prod(f, integr.replace(chr(92) + ',', '', 1))}\,dt"
+            c3.append(("m", fr"$\int {_prod(f, integr.replace(chr(92) + ',', '', 1))}\,\mathrm{{d}}t"
                             fr"=F(t)={_tex(sp.simplify(Fd))}$"))
             Fq, Fp = Fd.subs(_t, q), Fd.subs(_t, p)
             c3.append(("m", fr"$\left[F(t)\right]_{{{_ltex(p)}}}^{{{_ltex(q)}}}"
@@ -1018,7 +1020,7 @@ def _real_series(ast, T, base, flags):
             v = w * trig.subs(_t, t0)
             total += v
             c3.append(("t", "Dirac-Impuls → Ausblendeigenschaft  ∫ w·δ(t − t₀)·f(t) dt = w·f(t₀):"))
-            c3.append(("m", fr"$\int {_prod(w, r'\delta(' + _dtex(t0) + ')')}{integr}\,dt"
+            c3.append(("m", fr"$\int {_prod(w, r'\delta(' + _dtex(t0) + ')')}{integr}\,\mathrm{{d}}t"
                             fr"={_tex(sp.simplify(v.subs(_k, _kp)))}$"))
         coef = fac[kind] * total
         if brackets_kp:
@@ -1100,7 +1102,7 @@ def _real_series(ast, T, base, flags):
     # ---------------- 5. Fertige Reihe
     parts = []
     if a0 != 0:
-        parts.append(_tex(a0))
+        parts.append(_tex(_nice(a0 / 2)))
     for n in sorted(set(sa) | set(sb)):
         av, bv = sa.get(n, ak.subs(_k, n) if ak != 0 else 0), sb.get(n, bk.subs(_k, n) if bk != 0 else 0)
         av, bv = _nice(sp.sympify(av)), _nice(sp.sympify(bv))
@@ -1128,8 +1130,8 @@ def _real_series(ast, T, base, flags):
 
     # ---------------- 6. Brücke
     ck = _nice((ak - sp.I * bk) / 2)
-    c6 = [("m", fr"$c_k=\frac{{a_k-j\,b_k}}{{2}}={_tex(ck)},\qquad "
-                fr"2|c_k|=\sqrt{{a_k^2+b_k^2}},\qquad c_0=a_0={_tex(a0)}$")]
+    c6 = [("m", fr"$X_k=\frac{{a_k-j\,b_k}}{{2}}={_tex(ck)},\qquad "
+                fr"2|X_k|=\sqrt{{a_k^2+b_k^2}},\qquad X_0=\frac{{a_0}}{{2}}={_tex(_nice(a0 / 2))}$")]
 
     # ---------------- Zahlenwerte der Formeln für die Tabelle
     def vals(gen, specials):
@@ -1601,7 +1603,7 @@ class App(tk.Tk):
         self.alpha = 0.0        # Gewicht des nächsten Summanden k = N+1 (beim Einblenden)
         self.T = 2.0            # Periode
         self.base = "sym"       # Grundperiode: 'sym' = [−T/2, T/2),  'pos' = [0, T)
-        self.mode = "one"       # 'one' = 2|c_k|·cos (einseitig), 'two' = c_k·e^{±jkω₀t}
+        self.mode = "one"       # 'one' = 2|X_k|·cos (einseitig), 'two' = X_k·e^{±jkω₀t}
         self.show_parts = False
         self.u = 0.0            # Zeitpunkt in Perioden (t/T)
         self.period_s = 10.0    # Sekunden pro Periode T
@@ -1657,9 +1659,9 @@ class App(tk.Tk):
                  font=(UI, 10), fg=MUTED, bg=CARD, anchor="w").pack(fill="x")
         ffig = Figure(figsize=(px(820) / DPI, px(72) / DPI), dpi=DPI, facecolor=CARD)
         ffig.text(0.01, 0.5,
-                  r"$x(t)=\sum_{k=-\infty}^{\infty} c_k\,e^{jk\omega_0 t}"
-                  r"=c_0+\sum_{k=1}^{\infty}2|c_k|\cos(k\omega_0 t+\varphi_k),\qquad "
-                  r"c_k=\frac{1}{T}\int_{T}x(t)\,e^{-jk\omega_0 t}\,dt$",
+                  r"$x(t)=\sum_{k=-\infty}^{\infty} X_k\,e^{jk\omega_0 t}"
+                  r"=X_0+\sum_{k=1}^{\infty}2|X_k|\cos(k\omega_0 t+\varphi_k),\qquad "
+                  r"X_k=\frac{1}{T}\int_{T}x(t)\,e^{-jk\omega_0 t}\,\mathrm{d}t$",
                   fontsize=13.5, va="center", color=TEXT)
         fc = FigureCanvasTkAgg(ffig, master=hdr)
         fc.get_tk_widget().configure(width=px(820), height=px(72), bg=CARD, highlightthickness=0)
@@ -1743,10 +1745,10 @@ class App(tk.Tk):
         c = self._card(inner, "Zeiger und Animation")
         row = tk.Frame(c, bg=CARD)
         row.pack(fill="x")
-        self.btn_one = Button(row, "einseitig  2c_k·e^(jkω₀t)", lambda: self.set_mode("one"),
+        self.btn_one = Button(row, "einseitig  2X_k·e^(jkω₀t)", lambda: self.set_mode("one"),
                               kind="on", width=60)
         self.btn_one.pack(side="left", fill="x", expand=True)
-        self.btn_two = Button(row, "zweiseitig  c_k·e^(±jkω₀t)", lambda: self.set_mode("two"), width=60)
+        self.btn_two = Button(row, "zweiseitig  X_k·e^(±jkω₀t)", lambda: self.set_mode("two"), width=60)
         self.btn_two.pack(side="left", fill="x", expand=True, padx=(px(6), 0))
         row = tk.Frame(c, bg=CARD)
         row.pack(fill="x", pady=(px(6), 0))
@@ -1839,7 +1841,7 @@ class App(tk.Tk):
         self.real_status = tk.Label(row, text="", font=(UI, 10), fg=MUTED, bg=CARD)
         self.real_status.pack(side="right")
         self.real_head = MathBlock(c)
-        tk.Label(c, text="x(t) = a₀ + Σ ( a_k·cos(kω₀t) + b_k·sin(kω₀t) )   –   Funktion, T, "
+        tk.Label(c, text="x(t) = a₀/2 + Σ [ a_k·cos(kω₀t) + b_k·sin(kω₀t) ]   –   Funktion, T, "
                          "Grundperiode und N kommen aus der linken Leiste.",
                  font=(UI, 9), fg=MUTED, bg=CARD, anchor="w").pack(fill="x")
 
@@ -1861,8 +1863,8 @@ class App(tk.Tk):
         tk.Label(c, text="Tabelle  k = 0 … N   –   numerisch (aus der Zeiger-Rechnung) "
                          "gegen die allgemeine Formel", font=(UI_SEMI, 11), fg=TEXT, bg=CARD,
                  anchor="w").pack(fill="x")
-        tk.Label(c, text="a_k = 2·Re c_k,  b_k = −2·Im c_k,  √(a_k² + b_k²) = 2|c_k|,  "
-                         "φ_k = Winkel von c_k.   Nullen grau,  ✓ = Formel stimmt.",
+        tk.Label(c, text="a_k = 2·Re{X_k} (auch k = 0),  b_k = −2·Im{X_k},  √(a_k² + b_k²) = 2|X_k|,  "
+                         "φ_k = Winkel von X_k.   Nullen grau,  ✓ = Formel stimmt.",
                  font=(UI, 9), fg=MUTED, bg=CARD, anchor="w").pack(fill="x", pady=(0, px(6)))
         self.tbl = tk.Frame(c, bg=CARD)
         self.tbl.pack(fill="x")
@@ -2007,7 +2009,7 @@ class App(tk.Tk):
                 continue
             for lab in cells:
                 lab.grid()
-            a = float(c[0].real) if k == 0 else 2 * float(c[k].real)
+            a = 2 * float(c[k].real)                 # a_k = 2·Re X_k, auch a_0 = 2·X_0
             b = 0.0 if k == 0 else -2 * float(c[k].imag)
             cells[0].config(text=str(k), fg=kcol(k), font=(UI_SEMI, 10))
             put(cells[1], a)
@@ -2341,9 +2343,9 @@ class App(tk.Tk):
                 color=MUTED)
         ax.text(-half * 0.98, 0.01 * (hi - lo), "← Im", ha="left", va="bottom", fontsize=10,
                 color=MUTED)
-        mode = ("einseitig:  Zeiger $2c_k\\,e^{jk\\omega_0 t}$,   $x=\\mathrm{Re}\\{\\cdot\\}$"
+        mode = ("einseitig:  Zeiger $2X_k\\,e^{jk\\omega_0 t}$,   $x=\\mathrm{Re}\\{\\cdot\\}$"
                 if self.mode == "one" else
-                "zweiseitig:  Paare $c_k e^{jk\\omega_0 t}+c_{-k}e^{-jk\\omega_0 t}$ – Summe reell")
+                "zweiseitig:  Paare $X_k e^{jk\\omega_0 t}+X_{-k}e^{-jk\\omega_0 t}$ – Summe reell")
         ax.text(0.5, 0.012, mode, transform=ax.transAxes, ha="center", va="bottom",
                 fontsize=9, color=MUTED)
         title(ax, "1", "Rotierende Zeiger")
@@ -2390,10 +2392,10 @@ class App(tk.Tk):
         """(Titel, Zahlen-Zeile) für Diagramm 2."""
         m, N = self.model, self.N
         if N == 0:
-            return fr"Teilsumme   $S_0(t)=c_0$", fr"$S_0(t)={m.c[0].real:.4f}$"
+            return fr"Teilsumme   $S_0(t)=X_0$", fr"$S_0(t)={m.c[0].real:.4f}$"
         ck = complex(m.c[N])
         tol = 1e-6 * max(float(np.max(np.abs(m.c))), 1e-12)
-        gen = (fr"Teilsumme   $S_{{{N}}}(t)=S_{{{N - 1}}}(t)+2|c_{{{N}}}|"
+        gen = (fr"Teilsumme   $S_{{{N}}}(t)=S_{{{N - 1}}}(t)+2|X_{{{N}}}|"
                fr"\cos({N}\omega_0 t+\varphi_{{{N}}})$")
         if abs(ck) <= tol:
             return gen, fr"$S_{{{N}}}(t)=S_{{{N - 1}}}(t)+0$   (c$_{{{N}}}$ = 0)"
@@ -2460,7 +2462,7 @@ class App(tk.Tk):
         tol = 1e-6 * max(float(np.max(np.abs(m.c))), 1e-12)
         re = ck.real if abs(ck.real) > tol else 0.0
         im = ck.imag if abs(ck.imag) > tol else 0.0
-        sv = -im                                     # (1/T)∫ x·sin dt = −Im c_k
+        sv = -im                                     # (1/T)∫ x·sin dt = −Im X_k
         u = np.linspace(m.a, m.a + 1, 2001)
         t = u * T
         x = m.x_plot(u)
@@ -2469,9 +2471,9 @@ class App(tk.Tk):
 
         # ---- cos- und sin-Produkt mit Flächen
         rows = ((self.ax_c, np.cos(2 * np.pi * k * u), "cos", re,
-                 r"\mathrm{Re}\,c_{%d}" % k),
+                 r"\mathrm{Re}\{X_{%d}\}" % k),
                 (self.ax_s, np.sin(2 * np.pi * k * u), "sin", sv,
-                 r"-\mathrm{Im}\,c_{%d}" % k))
+                 r"-\mathrm{Im}\{X_{%d}\}" % k))
         for i, (ax, base, fn, val, sym) in enumerate(rows):
             style_ax(ax, r"$t$" if i == 1 else None)
             p = x0 * base
@@ -2521,7 +2523,7 @@ class App(tk.Tk):
                          loc="left", fontsize=10.5, color=TEXT, pad=4)
         self.ax_c.set_xticklabels([])
 
-        # ---- Aufwickeln: x(t)·e^{−jkω₀t}, Schwerpunkt = c_k
+        # ---- Aufwickeln: x(t)·e^{−jkω₀t}, Schwerpunkt = X_k
         ax = self.ax_w
         ax.set_facecolor(CARD)
         for s in ax.spines.values():
@@ -2557,8 +2559,8 @@ class App(tk.Tk):
                                          lw=2.4, shrinkA=0, shrinkB=0, mutation_scale=14,
                                          zorder=5))
         ax.plot([cx], [cy], "o", ms=8, color=col, mec="white", mew=1.5, zorder=6)
-        note = (fr"● Schwerpunkt $= c_{{{k}}}$" + ("" if two else
-                "\n" + fr"- - $2c_{{{k}}}$ = Pfeil bei $t=0$"))
+        note = (fr"● Schwerpunkt $= X_{{{k}}}$" + ("" if two else
+                "\n" + fr"- - $2X_{{{k}}}$ = Pfeil bei $t=0$"))
         ax.text(0.0, -0.03, note, transform=ax.transAxes, ha="left", va="top",
                 fontsize=8.5, color=MUTED, linespacing=1.3)
         ax.set_title(fr"Aufwickeln:  $x(t)\,e^{{-j{k}\,\omega_0 t}}$", loc="left",
@@ -2575,41 +2577,41 @@ class App(tk.Tk):
         lines = []
         if k == 0:
             lines += [("h", "3.  Gleichanteil  k = 0  (grauer Pfeil in 1)"),
-                      ("m", r"$c_0=\frac{1}{T}\int_T x(t)\,dt$"),
-                      ("m", fr"$c_0={z4(re)}$"),
+                      ("m", r"$X_0=\frac{1}{T}\int_T x(t)\,\mathrm{d}t$"),
+                      ("m", fr"$X_0={z4(re)}$"),
                       ("t", "= Mittelwert von x(t) über eine Periode.\n"
                             "Dieser Pfeil dreht sich nicht.")]
         else:
             ph = fr"{phi:+.1f}^\circ" if abs(phi) > 0.05 else ""
             imsign = "-" if im < 0 else "+"
             lines += [("h", f"3.  Warum sieht der neue Pfeil (k = {k}) so aus?"),
-                      ("m", fr"$c_{{{k}}}=\frac{{1}}{{T}}\int_T x(t)\,e^{{-j{k}\omega_0 t}}\,dt$"),
-                      ("m", fr"$c_{{{k}}}=\mathrm{{Re}}\,c_{{{k}}}+j\,\mathrm{{Im}}\,c_{{{k}}}"
+                      ("m", fr"$X_{{{k}}}=\frac{{1}}{{T}}\int_T x(t)\,e^{{-j{k}\omega_0 t}}\,\mathrm{{d}}t$"),
+                      ("m", fr"$X_{{{k}}}=\mathrm{{Re}}\{{X_{{{k}}}\}}+j\,\mathrm{{Im}}\{{X_{{{k}}}\}}"
                             fr"={z4(re)}{imsign}j\,{z4(abs(im))}$")]
             if abs(ck) > tol:
-                lines += [("m", fr"$|c_{{{k}}}|={abs(ck):.4f},\quad"
+                lines += [("m", fr"$|X_{{{k}}}|={abs(ck):.4f},\quad"
                                 fr"\varphi_{{{k}}}={phi:.1f}^\circ$"),
-                          ("m", fr"$2|c_{{{k}}}|\cos({k}\omega_0 t+\varphi_{{{k}}})"
+                          ("m", fr"$2|X_{{{k}}}|\cos({k}\omega_0 t+\varphi_{{{k}}})"
                                 fr"={A:.4f}\,\cos({k}\omega_0 t{ph})$")]
             else:
-                lines += [("m", fr"$c_{{{k}}}=0\quad\Rightarrow\quad$Summand $=0$")]
+                lines += [("m", fr"$X_{{{k}}}=0\quad\Rightarrow\quad$Summand $=0$")]
             if abs(ck) <= tol:
                 why = ("Grüne und rote Flächen heben sich bei cos UND sin auf\n"
-                       f"→ c{sub(k)} = 0 → kein Pfeil, der Summand fällt weg.")
+                       f"→ X{sub(k)} = 0 → kein Pfeil, der Summand fällt weg.")
             elif re == 0.0:
-                why = (f"Die cos-Flächen heben sich auf → c{sub(k)} rein imaginär\n"
+                why = (f"Die cos-Flächen heben sich auf → X{sub(k)} rein imaginär\n"
                        f"→ Pfeil zeigt bei t = 0 waagrecht "
                        f"({'nach links' if im > 0 else 'nach rechts'}).")
             elif im == 0.0:
-                why = (f"Die sin-Flächen heben sich auf → c{sub(k)} reell\n"
+                why = (f"Die sin-Flächen heben sich auf → X{sub(k)} reell\n"
                        f"→ Pfeil zeigt bei t = 0 senkrecht "
                        f"({'nach oben' if re > 0 else 'nach unten'}).")
             else:
                 why = ("cos- und sin-Fläche ≠ 0 → der Pfeil steht bei t = 0\n"
                        f"schräg, unter dem Winkel φ{sub(k)} = {phi:+.1f}°.".replace("-", "−"))
-            pf = (f"Pfeil in 1:  2·c{sub(k)}·e^(j{k}ω₀t),  Länge 2|c{sub(k)}| = {A:.4f}"
+            pf = (f"Pfeil in 1:  2·X{sub(k)}·e^(j{k}ω₀t),  Länge 2|X{sub(k)}| = {A:.4f}"
                   if not two else
-                  f"Pfeilpaar in 1:  c{sub(k)} und c₋{sub(k)} = c{sub(k)}*,  Länge je {abs(ck):.4f}")
+                  f"Pfeilpaar in 1:  X{sub(k)} und X₋{sub(k)} = X{sub(k)}*,  Länge je {abs(ck):.4f}")
             lines += [("t", why), ("t", pf)]
 
         # Zeilenhöhen in Pixeln → passend in die Achse einpassen
@@ -2656,13 +2658,13 @@ class App(tk.Tk):
         ck = m.c[kn]
         A, phi = 2 * abs(ck), float(np.degrees(np.angle(ck))) if abs(ck) > 1e-12 else 0.0
         lines = [
-            f"Gleichanteil  c₀ = {fnum(m.c[0].real)}   (Mittelwert über eine Periode)",
+            f"Gleichanteil  X₀ = {fnum(m.c[0].real)}   (Mittelwert über eine Periode)",
             f"Grundfrequenz  ω₀ = 2π/T = {fnum(2 * np.pi / self.T)}",
             "",
             f"Nächster Summand:  k = {kn}  (Zeiger dreht sich {kn}× pro Periode)",
-            f"c{sub(kn)} = {fmt(ck.real, 4)} {'+' if ck.imag >= 0 else '−'} "
+            f"X{sub(kn)} = {fmt(ck.real, 4)} {'+' if ck.imag >= 0 else '−'} "
             f"j·{abs(ck.imag):.4f}",
-            f"Amplitude 2|c{sub(kn)}| = {A:.4f},   Phase φ{sub(kn)} = {phi:+.1f}°".replace("-", "−"),
+            f"Amplitude 2|X{sub(kn)}| = {A:.4f},   Phase φ{sub(kn)} = {phi:+.1f}°".replace("-", "−"),
         ]
         if self.fading:
             lines.append(f"wird eingeblendet:  α = {al:.2f}")
@@ -2675,16 +2677,16 @@ class App(tk.Tk):
                       f"   mit N = {kn}          {E1 / m.Ex * 100:7.3f} %"]
         elif m.impulses:
             lines += ["", "x(t) enthält Dirac-Impulse: Die Leistung ist unendlich, die "
-                          "Teilsummen konvergieren nicht gleichmäßig – alle |c_k| bleiben gleich groß."]
+                          "Teilsummen konvergieren nicht gleichmäßig – alle |X_k| bleiben gleich groß."]
         lines.append("")
         if abs(ck) < 1e-9:
-            lines.append(f"c{sub(kn)} = 0: x(t) enthält keine Schwingung mit {kn}·ω₀ – "
+            lines.append(f"X{sub(kn)} = 0: x(t) enthält keine Schwingung mit {kn}·ω₀ – "
                          "dieser Summand trägt nichts bei.")
         sym = []
         if m.even and not m.odd:
-            sym.append("x(t) ist gerade → alle c_k reell, nur Kosinus-Anteile (φ_k = 0° oder 180°).")
+            sym.append("x(t) ist gerade → alle X_k reell, nur Kosinus-Anteile (φ_k = 0° oder 180°).")
         if m.odd and not m.even:
-            sym.append("x(t) ist ungerade → alle c_k imaginär, c₀ = 0, nur Sinus-Anteile "
+            sym.append("x(t) ist ungerade → alle X_k imaginär, X₀ = 0, nur Sinus-Anteile "
                        "(φ_k = ±90°).")
         if m.halfwave and not (m.even and m.odd):
             sym.append("Halbwellensymmetrie → alle geraden Harmonischen verschwinden.")

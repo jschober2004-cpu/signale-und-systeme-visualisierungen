@@ -1,12 +1,12 @@
 """
 Linearität und Zeitinvarianz – LZI-Systeme prüfen
 
-Eingegeben wird die Systemgleichung  y(t) = T{x(t)};  x ist nur der Platzhalter für ein beliebiges
+Eingegeben wird die Systemgleichung  y(t) = 𝒯{x(t)};  x ist nur der Platzhalter für ein beliebiges
 Eingangssignal. Das Programm rechnet das übliche Prüfschema symbolisch (SymPy) durch:
 
-    ZIZO        x(t) = 0  ⇒  y(t) = 0 ?          (verletzt ⇒ sicher nicht linear)
-    LKE = LKA   T{a x₁ + b x₂}  =  a T{x₁} + b T{x₂} ?           ⇒ linear
-    ZVE = ZVA   T{x(t − t₀)}  =  y(t − t₀) ?                      ⇒ zeitinvariant
+    ZIZO        x(t) = 0  ⇒  y(t) = 0 ?          (verletzt ⇒ sicher nichtlinear)
+    LKE = LKA   𝒯{a x₁ + b x₂}  =  a 𝒯{x₁} + b 𝒯{x₂} ?           ⇒ linear
+    ZVE = ZVA   𝒯{x(t − t₀)}  =  y(t − t₀) ?                      ⇒ zeitinvariant
 
 Lässt sich die Gleichheit nicht allgemein zeigen, wird mit konkreten Werten
 eingesetzt und ein Gegenbeispiel gesucht. Zu jedem Schritt steht daneben die Theorie mit
@@ -940,7 +940,7 @@ def check_system(ast, mode, budget=6.0):
     lka = a * y1 + b * y2
     li = [("t", "LKE: erst die Eingänge linear kombinieren, dann das System anwenden.  "
                 "LKA: erst beide Eingänge einzeln durch das System, dann kombinieren."),
-          ("m", rf"$\mathrm{{LKE}}:\quad T\{{a\,x_1+b\,x_2\}}={T(lke)}$"),
+          ("m", rf"$\mathrm{{LKE}}:\quad \mathcal{{T}}\{{a\,x_1+b\,x_2\}}={T(lke)}$"),
           ("m", rf"$\mathrm{{LKA}}:\quad a\,y_1+b\,y_2={T(lka)}$")]
     if complex_ab:
         li.insert(1, ("t", "Die Gleichung enthält conj/Re/Im – daher a, b komplex "
@@ -1023,7 +1023,7 @@ def check_system(ast, mode, budget=6.0):
             rf"{_XTEX[e.func]}{L}{T(e.args[0])}{R}\ \to\ {_XTEX[e.func]}{L}{T(e.args[0])}-{t0v}{R}"
             for e in xs[:3])
         zi.append(("m", "$" + maps + "$"))
-    zi.append(("m", rf"$\mathrm{{ZVE}}:\quad T\{{x{L}{tv}-{t0v}{R}\}}={T(zve)}$"))
+    zi.append(("m", rf"$\mathrm{{ZVE}}:\quad \mathcal{{T}}\{{x{L}{tv}-{t0v}{R}\}}={T(zve)}$"))
     zi.append(("t", f"ZVA: erst das System, dann den Ausgang verschieben. In y{L}{tv}{R} wird "
                     f"jedes {tv} durch {tv} − {cx.t0u} ersetzt – auch in Faktoren und Grenzen."))
     s_raw, s_zva = T(zva_raw), T(zva)
@@ -1468,17 +1468,17 @@ def draw_lin(fig):
     d.arrow(40, 41, 40, 41.7)
     d.summer(40, 44)
     d.arrow(42.3, 44, 52, 44)
-    d.box(59, 44, 14, 8, r"$T\{\cdot\}$")
+    d.box(59, 44, 14, 8, r"$\mathcal{T}\{\cdot\}$")
     d.arrow(66, 44, 71, 44)
-    d.lab(72, 44, r"$T\{a x_1+b x_2\}$", ha="left", fs=9)
+    d.lab(72, 44, r"$\mathcal{T}\{a x_1+b x_2\}$", ha="left", fs=9)
     # LKA: erst System, dann kombinieren
     d.tag(1, 27, "LKA")
     d.lab(5, 19, "$x_1$")
     d.lab(5, 6, "$x_2$")
     d.arrow(8, 19, 14, 19)
     d.arrow(8, 6, 14, 6)
-    d.box(21, 19, 14, 7.5, r"$T\{\cdot\}$")
-    d.box(21, 6, 14, 7.5, r"$T\{\cdot\}$")
+    d.box(21, 19, 14, 7.5, r"$\mathcal{T}\{\cdot\}$")
+    d.box(21, 6, 14, 7.5, r"$\mathcal{T}\{\cdot\}$")
     d.arrow(28, 19, 34, 19)
     d.arrow(28, 6, 34, 6)
     d.gain(34, 19, "$a$")
@@ -1506,7 +1506,7 @@ def draw_ti(fig):
     d.tag(1, 46, "ZVA")
     d.lab(5, 36, "$x(t)$")
     d.arrow(11, 36, 18, 36)
-    d.box(25, 36, 14, 8, r"$T\{\cdot\}$")
+    d.box(25, 36, 14, 8, r"$\mathcal{T}\{\cdot\}$")
     d.arrow(32, 36, 46, 36)
     d.lab(39, 39.5, "$y(t)$", fs=8.5)
     d.box(52, 36, 11, 8, "$t_0$", fc="#F5F3FF", ec=ACCENT)
@@ -1519,9 +1519,9 @@ def draw_ti(fig):
     d.box(23.5, 10, 11, 8, "$t_0$", fc="#F5F3FF", ec=ACCENT)
     d.arrow(29, 10, 45, 10)
     d.lab(37, 13.8, r"$x(t-t_0)$", fs=8.5)
-    d.box(52, 10, 14, 8, r"$T\{\cdot\}$")
+    d.box(52, 10, 14, 8, r"$\mathcal{T}\{\cdot\}$")
     d.arrow(59, 10, 68, 10)
-    d.lab(69, 10, r"$T\{x(t-t_0)\}$", ha="left", fs=9)
+    d.lab(69, 10, r"$\mathcal{T}\{x(t-t_0)\}$", ha="left", fs=9)
     ax.plot([92, 93.5, 93.5, 92], [36, 36, 10, 10], color="#CBD5E1", lw=1)
     d.lab(96.5, 23, "$=?$", fs=10, color=ACCENT)
 
@@ -1575,22 +1575,22 @@ HELP = (
     "geschlossen."
 )
 TH_ZIZO = (
-    "Zero Input → Zero Output:  Bei einem linearen System gilt T{0} = T{0·x} = 0·T{x} = 0. "
-    "Ist y ≠ 0 bei x = 0, ist das System sicher nicht linear.\n\n"
+    "Zero Input → Zero Output:  Bei einem linearen System gilt 𝒯{0} = 𝒯{0·x} = 0·𝒯{x} = 0. "
+    "Ist y ≠ 0 bei x = 0, ist das System sicher nichtlinear.\n\n"
     "Umgekehrt beweist ein erfülltes ZIZO noch keine Linearität – z. B. y = x² erfüllt ZIZO "
-    "und ist trotzdem nicht linear. ZIZO ist ein schneller Vortest."
+    "und ist trotzdem nichtlinear. ZIZO ist ein schneller Vortest."
 )
 TH_LIN = (
-    "Ein System T{·} ist linear, wenn für alle x₁(t), x₂(t) und alle a, b gilt:\n"
-    "      T{a x₁ + b x₂} = a T{x₁} + b T{x₂}.\n"
+    "Ein System 𝒯{·} ist linear, wenn für alle x₁(t), x₂(t) und alle a, b gilt:\n"
+    "      𝒯{a x₁ + b x₂} = a 𝒯{x₁} + b 𝒯{x₂}.\n"
     "Man vergleicht die Linearkombination am Eingang (LKE) mit der Linearkombination am "
-    "Ausgang (LKA):  gleich ⇒ linear,  verschieden ⇒ nicht linear.\n"
-    "Für „nicht linear“ genügt ein einziges Gegenbeispiel."
+    "Ausgang (LKA):  gleich ⇒ linear,  verschieden ⇒ nichtlinear.\n"
+    "Für „nichtlinear“ genügt ein einziges Gegenbeispiel."
 )
 TH_TI = (
     "Ein System ist zeitinvariant, wenn ein verschobener Eingang nur einen gleich "
     "verschobenen Ausgang liefert:\n"
-    "      T{x(t − t₀)} = y(t − t₀)   für alle x, t₀.\n"
+    "      𝒯{x(t − t₀)} = y(t − t₀)   für alle x, t₀.\n"
     "ZVE: erst den Eingang verschieben, dann das System.  ZVA: erst das System, dann den "
     "Ausgang verschieben.\n"
     "Typischer Fehler: beim ZVE auch das t außerhalb von x verschieben oder aus x(2t) "
@@ -1599,7 +1599,7 @@ TH_TI = (
 TH_LTI = (
     "LZI- bzw. LTI-System = linear und zeitinvariant. Beide Eigenschaften sind unabhängig, "
     "alle vier Kombinationen kommen vor.\n\n"
-    "Ein LZI-System ist durch seine Impulsantwort h(t) = T{δ(t)} vollständig beschrieben: "
+    "Ein LZI-System ist durch seine Impulsantwort h(t) = 𝒯{δ(t)} vollständig beschrieben: "
     "y(t) = (x ∗ h)(t) – die Faltung (siehe Zeitkontinuierliche Faltung)."
 )
 PILL = {
@@ -1668,8 +1668,8 @@ class App(tk.Tk):
                  font=(UI, 10), fg=MUTED, bg=CARD, anchor="w").pack(fill="x")
         ffig = Figure(figsize=(px(820) / DPI, px(72) / DPI), dpi=DPI, facecolor=CARD)
         ffig.text(0.01, 0.5,
-                  r"$T\{a\,x_1+b\,x_2\}\overset{?}{=}a\,T\{x_1\}+b\,T\{x_2\},\qquad "
-                  r"T\{x(t-t_0)\}\overset{?}{=}y(t-t_0)$",
+                  r"$\mathcal{T}\{a\,x_1+b\,x_2\}\overset{?}{=}a\,\mathcal{T}\{x_1\}+b\,\mathcal{T}\{x_2\},\qquad "
+                  r"\mathcal{T}\{x(t-t_0)\}\overset{?}{=}y(t-t_0)$",
                   fontsize=14, va="center", color=TEXT)
         fc = FigureCanvasTkAgg(ffig, master=hdr)
         fc.get_tk_widget().configure(width=px(820), height=px(72), bg=CARD, highlightthickness=0)
@@ -1684,7 +1684,7 @@ class App(tk.Tk):
         self.side.pack(side="left", fill="y", padx=(px(14), 0), pady=px(12))
         inner = self.side.inner
 
-        c = self._card(inner, "System  –  y = T{x}")
+        c = self._card(inner, "System  –  y = 𝒯{x}")
         self.inp = SysInput(self, c, S_COL)
         self.inp.frame.pack(fill="x")
         tk.Label(c, text="x ist nur der Platzhalter für ein beliebiges Eingangssignal.",
@@ -1966,7 +1966,7 @@ class App(tk.Tk):
             return
         self.status.config(text=f"fertig  ({res['secs']:.1f} s)", fg=OK_COL)
         ls, ts = res["lin"]["status"], res["ti"]["status"]
-        self._pill(self.pills[0], ls, "linear", "nicht linear")
+        self._pill(self.pills[0], ls, "linear", "nichtlinear")
         self._pill(self.pills[1], ts, "zeitinvariant", "zeitvariant")
         if ls in ("yes", "num") and ts in ("yes", "num"):
             self.verdict.config(text="→  LZI-System (LTI)", fg=OK_COL)
@@ -2012,7 +2012,7 @@ class App(tk.Tk):
                 items.append(("t", "•  Hinweis: nur numerisch geprüft, kein allgemeiner "
                                    "Beweis."))
         if ls in ("yes", "num") and ts in ("yes", "num"):
-            items.append(("r", r"LZI-System   $\Rightarrow\ y=x*h,\quad h=T\{\delta\}$"))
+            items.append(("r", r"LZI-System   $\Rightarrow\ y=x*h,\quad h=\mathcal{T}\{\delta\}$"))
         return items
 
     def _quit(self):

@@ -49,21 +49,21 @@ laufen. Die diskrete Faltung ist als Einstieg markiert: Sie erklärt anschaulich
 Verschieben, Strecken, Stauchen, Spiegeln und Skalieren eines Signals:
 
 $$
-y(t) = A \cdot x\!\left(\frac{t-t_0}{T}\right) + c
+y(t) = A \cdot x\!\left(\frac{t-t_0}{T}\right) + a_0
 $$
 
 Links wird $x(t)$ als ganze Formel eingegeben (z. B. `2(-2-t)rect(t+2)`), rechts werden
-$A$, $t_0$, $T$ und $c$ mit Reglern, Mausrad oder als Zahl/Ausdruck (`1/2`, `pi/4`) eingestellt:
+$A$, $t_0$, $T$ und $a_0$ mit Reglern, Mausrad oder als Zahl/Ausdruck (`1/2`, `pi/4`) eingestellt:
 
 | Parameter | Wirkung |
 |---|---|
 | $A$ | Amplitude, $A < 0$ spiegelt an der $t$-Achse |
 | $t_0$ | Verschiebung, $t_0 > 0$ nach rechts |
 | $T$ | $\lvert T \rvert > 1$ streckt, $\lvert T \rvert < 1$ staucht, $T < 0$ spiegelt an $t = 0$ |
-| $c$ | Offset |
+| $a_0$ | Offset (Verschiebung in Amplitudenrichtung) |
 
 Die Knöpfe „Spiegeln $y(-t)$“ ($T \to -T$, $t_0 \to -t_0$) und „Spiegeln $-y(t)$“
-($A \to -A$, $c \to -c$) spiegeln das aktuelle Ergebnis an $t = 0$ bzw. an der $t$-Achse.
+($A \to -A$, $a_0 \to -a_0$) spiegeln das aktuelle Ergebnis an $t = 0$ bzw. an der $t$-Achse.
 
 Die Formel wird in beiden Schreibweisen $x\!\left(\frac{t-t_0}{T}\right)$ und $x(at-b)$ angezeigt
 und zusätzlich eingesetzt, z. B. $y(t) = \mathrm{rect}(2t-1)$. Ein einziges Diagramm zeigt
@@ -77,13 +77,13 @@ Selbsttest: `python vss_verschiebung_skalierung.py --test`.
 
 ![LZI: Prüfung von y(t) = x(2t)](bilder/lzi.png)
 
-Prüft ein System $y(t) = T\{x(t)\}$ auf Linearität und Zeitinvarianz. Eingegeben wird die
+Prüft ein System $y(t) = \mathcal{T}\{x(t)\}$ auf Linearität und Zeitinvarianz. Eingegeben wird die
 Systemgleichung; $x$ ist nur der Platzhalter für ein beliebiges Eingangssignal, z. B. `x(2t)`,
 `x(t)^2` oder `∫(-∞; t-1; x(τ-2))`. SymPy rechnet das übliche Prüfschema durch:
 
-1. **ZIZO:** $x(t) = 0 \Rightarrow y(t) = 0$? Verletzt heißt sicher nicht linear.
-2. **LKE = LKA:** $T\{a\,x_1 + b\,x_2\} \overset{?}{=} a\,T\{x_1\} + b\,T\{x_2\}$
-3. **ZVE = ZVA:** $T\{x(t - t_0)\} \overset{?}{=} y(t - t_0)$, bei Integralen mit der Substitution
+1. **ZIZO:** $x(t) = 0 \Rightarrow y(t) = 0$? Verletzt heißt sicher nichtlinear.
+2. **LKE = LKA:** $\mathcal{T}\{a\,x_1 + b\,x_2\} \overset{?}{=} a\,\mathcal{T}\{x_1\} + b\,\mathcal{T}\{x_2\}$
+3. **ZVE = ZVA:** $\mathcal{T}\{x(t - t_0)\} \overset{?}{=} y(t - t_0)$, bei Integralen mit der Substitution
    $\tau' = \tau - t_0$
 
 Lässt sich die Gleichheit nicht allgemein zeigen, setzt das Programm konkrete
@@ -173,9 +173,9 @@ gezeichnet, die Pfeilhöhe ist das Gewicht.
 Zerlegt ein periodisches Signal in seine Fourierreihe
 
 $$
-x(t) = \sum_{k=-\infty}^{\infty} c_k\, e^{\mathrm{j} k \omega_0 t},
+x(t) = \sum_{k=-\infty}^{\infty} X_k\, e^{\mathrm{j} k \omega_0 t},
 \qquad
-c_k = \frac{1}{T} \int_{T} x(t)\, e^{-\mathrm{j} k \omega_0 t}\, \mathrm{d}t
+X_k = \frac{1}{T} \int_{T} x(t)\, e^{-\mathrm{j} k \omega_0 t}\, \mathrm{d}t
 $$
 
 und baut sie Summand für Summand auf – als rotierende Zeiger in der komplexen Ebene und als

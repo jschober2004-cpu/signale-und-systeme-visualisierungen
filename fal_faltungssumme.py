@@ -1658,7 +1658,7 @@ class EinleitungEigene:
         ffig.text(0.012, 0.72, r"$P(S_m=n) \;=\; \sum_{k} P(S_{m-1}=k)\,P(X_m=n-k)$",
                   fontsize=17, va="center", color=TEXT)
         ffig.text(0.012, 0.2, r"$p_{S_m} = p_{S_{m-1}} \ast p_m, \qquad S_1 = X_1 \qquad"
-                              r"\left(\mathrm{wie}\;\; y[n] = \sum_k x[k]\,h[n-k]\right)$",
+                              r"\left(\mathrm{wie}\;\; y[n] = \sum_{k=-\infty}^{\infty} x[k]\,h[n-k]\right)$",
                   fontsize=14, va="center", color=TEXT)
         fc = FigureCanvasTkAgg(ffig, master=f)
         fc.get_tk_widget().configure(height=h, bg=CARD, highlightthickness=0)
@@ -1864,7 +1864,7 @@ class App(tk.Tk):
         tk.Label(tt, text="am Beispiel Würfelsummen:  spiegeln  ·  verschieben  ·  multiplizieren  ·  "
                           "summieren", font=(UI, 10), fg=MUTED, bg=CARD, anchor="w").pack(fill="x")
         ffig = Figure(figsize=(px(430) / FR.DPI, px(72) / FR.DPI), dpi=FR.DPI, facecolor=CARD)
-        ffig.text(0.02, 0.5, r"$y[n] = (x \ast h)[n] = \sum_{k} x[k]\,h[n-k]$", fontsize=14,
+        ffig.text(0.02, 0.5, r"$y[n] = (x \ast h)[n] = \sum_{k=-\infty}^{\infty} x[k]\,h[n-k]$", fontsize=14,
                   va="center", color=TEXT)
         fc = FigureCanvasTkAgg(ffig, master=hdr)
         fc.get_tk_widget().configure(width=px(430), height=px(72), bg=CARD, highlightthickness=0)

@@ -1,7 +1,7 @@
 """
 Verschiebung und Skalierung von Signalen – verschieben, strecken, stauchen, spiegeln, skalieren
 
-    y(t) = A · x((t − t₀) / T) + c
+    y(t) = A · x((t − t₀) / T) + a₀
 
 Links wird x(t) frei als Formel eingegeben (Tastatur oder Bildschirm-Tastenfeld, wie bei der
 zeitkontinuierlichen Faltung). Rechts wird die Transformation mit Reglern oder Eingabefeldern eingestellt:
@@ -9,7 +9,7 @@ zeitkontinuierlichen Faltung). Rechts wird die Transformation mit Reglern oder E
     A   Amplitude        (A < 0 spiegelt an der t-Achse)
     t₀  Verschiebung     (t₀ > 0 schiebt nach rechts)
     T   Zeitskalierung   (|T| > 1 streckt, |T| < 1 staucht, T < 0 spiegelt an t = 0)
-    c   Offset           (hebt an bzw. senkt ab)
+    a₀  Offset           (Verschiebung in Amplitudenrichtung: hebt an bzw. senkt ab)
 
 Ein einziges Diagramm zeigt x(t) gestrichelt und y(t) farbig. Dirac-Impulse werden als
 Pfeile gezeichnet, ihr Gewicht wird beim Stauchen/Strecken korrekt mitskaliert:
@@ -288,7 +288,7 @@ OPS = [
     ("mirror_t", "Spiegeln an t = 0", "x(−t)", "T < 0: links und rechts werden vertauscht"),
     ("amp", "Skalieren", "A · x(t)", "|A| > 1: höher,  |A| < 1: flacher"),
     ("mirror_a", "Spiegeln an der t-Achse", "−x(t)", "A < 0: oben und unten werden vertauscht"),
-    ("offset", "Offset", "x(t) + c", "c > 0: nach oben,  c < 0: nach unten"),
+    ("offset", "Offset", "x(t) + a₀", "a₀ > 0: nach oben,  a₀ < 0: nach unten"),
     ("order", "Achtung", "x(at − b) = x(a(t − b/a))", "verschoben wird um b/a, nicht um b!"),
 ]
 
@@ -468,7 +468,7 @@ PARAMS = [  # key, Symbol, Name, von, bis, Auflösung, Mausrad-Schritt
     ("A", "A", "Amplitude", -3, 3, 0.05, 0.1),
     ("t0", "t₀", "Verschie-\nbung", -4, 4, 0.05, 0.1),
     ("T", "T", "Zeit-\nskalierung", -4, 4, 0.05, 0.1),
-    ("c", "c", "Offset", -3, 3, 0.05, 0.1),
+    ("c", "a₀", "Offset", -3, 3, 0.05, 0.1),
 ]
 
 
@@ -517,7 +517,7 @@ class App(tk.Tk):
         tk.Label(tt, text="VSS  ·  verschieben  ·  strecken  ·  stauchen  ·  spiegeln  ·  skalieren",
                  font=(UI, 10), fg=MUTED, bg=CARD, anchor="w").pack(fill="x")
         ffig = Figure(figsize=(px(420) / FR.DPI, px(72) / FR.DPI), dpi=FR.DPI, facecolor=CARD)
-        ffig.text(0.02, 0.5, r"$y(t) = A\cdot x\left(\frac{t-t_0}{T}\right) + c$",
+        ffig.text(0.02, 0.5, r"$y(t) = A\cdot x\left(\frac{t-t_0}{T}\right) + a_0$",
                   fontsize=16, va="center", color=TEXT)
         fc = FigureCanvasTkAgg(ffig, master=hdr)
         fc.get_tk_widget().configure(width=px(420), height=px(72), bg=CARD, highlightthickness=0)
@@ -724,7 +724,7 @@ class App(tk.Tk):
         self.set_param("t0", -self.p["t0"])
 
     def mirror_y(self):
-        """y(t) → −y(t): Spiegelung an der waagrechten t-Achse  →  A → −A  und  c → −c."""
+        """y(t) → −y(t): Spiegelung an der waagrechten t-Achse  →  A → −A  und  a₀ → −a₀."""
         self.set_param("A", -self.p["A"])
         self.set_param("c", -self.p["c"])
 
