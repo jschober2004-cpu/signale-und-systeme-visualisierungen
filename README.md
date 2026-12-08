@@ -100,9 +100,10 @@ Integrationsgrenze usw.
 | `∫(unten; oben; Integrand)` | Integral über $\tau$, z. B. `∫(-∞; t; x(τ))` |
 | `Σ(unten; oben; Summand)` | Summe über $k$, z. B. `Σ(n-2; n; x[k])` |
 | `j`, `∞` | imaginäre Einheit, unendlich |
+| `u(t)`, `u[n]` | fest vorgegebenes Signal (kein Eingang), z. B. `x(t)·u(t)` → linear, zeitvariant |
 
 Typische Beispielsysteme sind als Knöpfe hinterlegt.
-Selbsttest mit 24 Systemen: `python lzi_linearitaet_zeitinvarianz.py --test`.
+Selbsttest mit 30 Systemen: `python lzi_linearitaet_zeitinvarianz.py --test`.
 ### Diskrete Faltung – Faltungssumme (`fal_faltungssumme.py`)
 
 ![Diskrete Faltung am Beispiel zweier Würfel](bilder/fal_faltungssumme.png)

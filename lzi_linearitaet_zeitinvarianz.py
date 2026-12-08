@@ -13,7 +13,8 @@ eingesetzt und ein Gegenbeispiel gesucht. Zu jedem Schritt steht daneben die The
 Blockschaltbild, am Ende eine Begründung, woran es beim eingegebenen System liegt.
 
 Eingabe:  x(t), x'(t), conj(x(t)),  ∫(unten; oben; Integrand) mit τ,  Σ(unten; oben; Summand) mit k,
-          zeitdiskret mit n und x[n],  j, ∞,  sin cos exp ln √ |…| σ δ rect tri sinc sgn
+          zeitdiskret mit n und x[n],  j, ∞,  sin cos exp ln √ |…| σ δ rect tri sinc sgn,
+          u(t) bzw. u[n] als fest vorgegebenes Signal (hängt nicht vom Eingang x ab)
 
 Start:  python lzi_linearitaet_zeitinvarianz.py          Selbsttest:  python lzi_linearitaet_zeitinvarianz.py --test
 """
@@ -103,7 +104,7 @@ FUNC_ALIASES = {
 }
 CONSTS = {"pi": "pi", "π": "pi", "e": "e", "j": "j", "∞": "inf", "inf": "inf", "oo": "inf"}
 VARS = {"t": "t", "τ": "tau", "tau": "tau", "n": "n", "k": "k"}
-SPECIAL = {"x": "x", "∫": "int", "int": "int", "sum": "sum"}
+SPECIAL = {"x": "x", "u": "u", "∫": "int", "int": "int", "sum": "sum"}
 NAMES = sorted(list(FUNC_ALIASES) + list(CONSTS) + list(VARS) + list(SPECIAL),
                key=len, reverse=True)
 REPLACE = [
@@ -278,6 +279,15 @@ class Parser:
                         self.close(")" if tok[1] == "(" else "]")
                         return ("x", arg, order, tok[1])
                     raise ParseError("Nach x eine Klammer: x(t) bzw. x[n]")
+                if sym == "u":                      # fest vorgegebenes Signal u(t) bzw. u[n]
+                    tok = self.take()
+                    if self.is_op(tok, "(["):
+                        if self.is_op(self.peek(), ")]"):
+                            raise ParseError("Argument fehlt in u( )")
+                        arg = self.expr()
+                        self.close(")" if tok[1] == "(" else "]")
+                        return ("u", arg, tok[1])
+                    raise ParseError("Nach u eine Klammer: u(t) bzw. u[n]")
                 return self.bound(sym)
             fname = FUNC_ALIASES[val]
             expo = None
@@ -315,7 +325,7 @@ class Parser:
         if val == "'":
             raise ParseError("Ableitung so schreiben: x'(t)")
         if val == "[":
-            raise ParseError("Eckige Klammern nur bei x[n]")
+            raise ParseError("Eckige Klammern nur bei x[n] und u[n]")
         raise ParseError(f"Unerwartet: „{val}“")
 
 
@@ -338,6 +348,8 @@ def analyse(ast):
             seen.add("x")
             if n[3] == "[":
                 seen.add("x[")
+        elif k == "u" and n[2] == "[":
+            seen.add("x[")
         elif k in ("int", "sum"):
             seen.add(k)
             if inside:
@@ -367,7 +379,7 @@ def parse(text: str):
 
 
 PREC = {"add": 1, "sub": 1, "int": 1, "sum": 1, "mul": 2, "neg": 2, "div": 3, "pow": 4,
-        "num": 5, "var": 5, "const": 5, "func": 5, "x": 5}
+        "num": 5, "var": 5, "const": 5, "func": 5, "x": 5, "u": 5}
 FUNC_TEX = {
     "sin": r"\sin", "cos": r"\cos", "tan": r"\tan",
     "asin": r"\sin^{-1}", "acos": r"\cos^{-1}", "atan": r"\tan^{-1}",
@@ -399,6 +411,8 @@ def to_tex(n, mode="c") -> str:
         return CONST_TEX[n[1]]
     if k == "x":
         return "x" + "'" * n[2] + L + to_tex(n[1], mode) + R
+    if k == "u":
+        return "u" + L + to_tex(n[1], mode) + R
     if k == "int":
         return (r"\int_{" + to_tex(n[1], mode) + "}^{" + to_tex(n[2], mode) + "}"
                 + to_tex(n[3], mode) + r"\,d\tau")
@@ -534,6 +548,14 @@ def xfun(base, order=0):
     return _XF[key]
 
 
+UF = sp.Function("u") if HAVE_SYMPY else None     # fest vorgegebenes Signal u(t) bzw. u[n]
+
+
+def u_concrete(e):
+    """Für Zahlenbeispiele ein konkretes u einsetzen:  u(t) = 1 + t."""
+    return e.replace(UF, lambda z: 1 + z) if e.has(UF) else e
+
+
 def is_x(e):
     return getattr(e, "func", None) in _XTEX
 
@@ -552,6 +574,8 @@ def build(node, cx, xop, tsub=None):
         return {"pi": sp.pi, "e": sp.E, "j": sp.I, "inf": sp.oo}[node[1]]
     if k == "x":
         return xop(build(node[1], cx, xop, tsub), node[2])
+    if k == "u":
+        return UF(build(node[1], cx, xop, tsub))
     if k in ("int", "sum"):
         lo, hi = build(node[1], cx, xop, tsub), build(node[2], cx, xop, tsub)
         f = build(node[3], cx, xop, tsub)
@@ -598,6 +622,9 @@ class LPrinter(LatexPrinter):
         if expr.func in _XTEX:
             s = _XTEX[expr.func] + self._br(self._print(expr.args[0]))
             return f"{s}^{{{exp}}}" if exp else s
+        if expr.func == UF:
+            s = "u" + self._br(self._print(expr.args[0]))
+            return rf"\left({s}\right)^{{{exp}}}" if exp else s
         return super()._print_Function(expr, exp)
 
     def _print_Symbol(self, expr, style="plain"):
@@ -741,7 +768,7 @@ def _trunc(e):
 def num(e):
     """Komplexer Zahlenwert oder None, falls nicht endlich / nicht auswertbar."""
     try:
-        e = _trunc(e)
+        e = _trunc(u_concrete(e))
         if e.has(sp.Sum):
             e = e.doit()
         v = complex(sp.N(e, 15))
@@ -787,6 +814,7 @@ def reasons(ast, cx, complex_ab):
     """Typische Gründe, warum das System (nicht) linear bzw. zeitvariant ist."""
     lin_bad, lin_ok, ti_bad, ti_ok = [], [], [], []
     tv = cx.tv
+    L, R = ("[", "]") if cx.disc else ("(", ")")
 
     def dep(n):
         return has_node(n, ("x",))
@@ -830,6 +858,17 @@ def reasons(ast, cx, complex_ab):
                 lin_ok.append("Ableiten ist linear:  (a x₁ + b x₂)' = a x₁' + b x₂'.")
             walk(n[1], True, in_lim, in_body)
             return
+        if k == "u":
+            u_t = has_node(n[1], ("var",))
+            if u_t and not in_lim:
+                ti_bad.append(f"u{L}{tv}{R} ist ein fest vorgegebenes Signal (unabhängig von x): "
+                              f"beim ZVE bleibt es u{L}{tv}{R}, beim ZVA wird es zu "
+                              f"u{L}{tv} − {cx.t0u}{R}. Für ein nicht konstantes u ist das "
+                              "verschieden.")
+            if dep(n[1]):
+                lin_bad.append("x steckt im Argument von u – u ist eine (beliebige) Funktion, "
+                               "u(a x₁ + b x₂) ≠ a u(x₁) + b u(x₂).")
+            return
         if k in ("int", "sum"):
             lin_ok.append("Integrieren/Summieren ist linear:  ∫(a x₁ + b x₂) = a ∫x₁ + b ∫x₂.")
             for lim in (n[1], n[2]):
@@ -859,7 +898,10 @@ def reasons(ast, cx, complex_ab):
                 lin_bad.append("Zwei x-Terme werden multipliziert – das ist quadratisch in x.")
             elif dep(n[1]) or dep(n[2]):
                 other = n[2] if dep(n[1]) else n[1]
-                if has_node(other, ("var",)):
+                if has_node(other, ("u",)):
+                    lin_ok.append(f"u{L}{tv}{R} hängt nicht von x ab – als Faktor vor x stört es "
+                                  "die Linearität nicht (wie t·x(t)).")
+                elif has_node(other, ("var",)):
                     lin_ok.append("Ein zeitabhängiger Faktor vor x stört die Linearität nicht.")
                 else:
                     lin_ok.append("Ein konstanter Faktor vor x stört die Linearität nicht.")
@@ -909,6 +951,7 @@ def check_system(ast, mode, budget=6.0):
     T = lambda e: tex(e, cx)                                       # noqa: E731
     X, X1, X2 = (lambda o: xfun("x", o)), (lambda o: xfun("x1", o)), (lambda o: xfun("x2", o))
     res = dict(mode=mode, complex_ab=complex_ab)
+    u_note = (rf",\quad u{L}{tv}{R}=1+{tv}" if has_node(ast, ("u",)) else "")
 
     y = build(ast, cx, lambda u, o: X(o)(u))
     infinite = any(lim.is_infinite for bnd in y.atoms(sp.Integral, sp.Sum)
@@ -988,6 +1031,7 @@ def check_system(ast, mode, budget=6.0):
                 break
         if found:
             av, bv, i1, i2, tt, eL, eR, vL, vR = found
+            eL, eR = u_concrete(eL), u_concrete(eR)
             n1, n2 = tests[i1][0], tests[i2][0]
             sab = (rf"a=b={sp.latex(av, imaginary_unit='j')}" if av == bv else
                    rf"a={sp.latex(av, imaginary_unit='j')},\ b={sp.latex(bv, imaginary_unit='j')}")
@@ -996,7 +1040,7 @@ def check_system(ast, mode, budget=6.0):
             sL, sR = show_val(_exact(eL), vL), show_val(_exact(eR), vR)
             li.append(("t", "Allgemein lässt sich LKE = LKA nicht zeigen. Einsetzen & "
                             "Überprüfen mit konkreten Werten:"))
-            li.append(("m", rf"${sab},\quad {sx},\quad {tv}={tt}$"))
+            li.append(("m", rf"${sab},\quad {sx},\quad {tv}={tt}{u_note}$"))
             li.append(("m", rf"$\mathrm{{LKE}}={sL}\qquad\mathrm{{LKA}}={sR}$"))
             li.append(("r", rf"${sL}\neq {sR}\quad\Rightarrow\quad\mathrm{{nicht\ linear}}$"))
             lin_status = "no"
@@ -1023,6 +1067,9 @@ def check_system(ast, mode, budget=6.0):
             rf"{_XTEX[e.func]}{L}{T(e.args[0])}{R}\ \to\ {_XTEX[e.func]}{L}{T(e.args[0])}-{t0v}{R}"
             for e in xs[:3])
         zi.append(("m", "$" + maps + "$"))
+    if has_node(ast, ("u",)):
+        zi.append(("t", f"u{L}{tv}{R} ist fest vorgegeben und kein Eingang: es wird beim ZVE "
+                        "nicht verschoben."))
     zi.append(("m", rf"$\mathrm{{ZVE}}:\quad \mathcal{{T}}\{{x{L}{tv}-{t0v}{R}\}}={T(zve)}$"))
     zi.append(("t", f"ZVA: erst das System, dann den Ausgang verschieben. In y{L}{tv}{R} wird "
                     f"jedes {tv} durch {tv} − {cx.t0u} ersetzt – auch in Faktoren und Grenzen."))
@@ -1089,9 +1136,10 @@ def check_system(ast, mode, budget=6.0):
                 break
         if found:
             name, tt, t0_, E, A, vE, vA = found
+            E, A = u_concrete(E), u_concrete(A)
             sE, sA = show_val(_exact(E), vE), show_val(_exact(A), vA)
             zi.append(("t", "Allgemein sind ZVE und ZVA verschieden. Einsetzen & Überprüfen:"))
-            zi.append(("m", rf"$x{L}{tv}{R}={name},\quad {tv}={tt},\quad {t0v}={t0_}$"))
+            zi.append(("m", rf"$x{L}{tv}{R}={name},\quad {tv}={tt},\quad {t0v}={t0_}{u_note}$"))
             zi.append(("m", rf"$\mathrm{{ZVE}}={sE}\qquad\mathrm{{ZVA}}={sA}$"))
             zi.append(("r", rf"${sE}\neq {sA}\quad\Rightarrow\quad\mathrm{{zeitvariant}}$"))
             ti_status = "no"
@@ -1537,6 +1585,7 @@ KEYS_LEFT = [
     [("sin", "sin(◊)", "fn"), ("cos", "cos(◊)", "fn"), ("eˣ", "e^(◊)", "fn"), ("|x|", "|◊|", "fn")],
     [("π", "π", "fn"), ("j", "j", "fn"), ("√", "√(◊)", "fn"), ("σ", "σ(◊)", "fn")],
     [("t", "t", "var"), ("τ", "τ", "var"), ("n", "n", "var"), ("k", "k", "var")],
+    [("u( )", "u(◊)", "sig"), ("u[ ]", "u[◊]", "sig"), ("δ", "δ(◊)", "fn"), ("e", "e", "fn")],
 ]
 KEYS_RIGHT = [
     [("7", "7", "num"), ("8", "8", "num"), ("9", "9", "num"), ("÷", "/", "op")],
@@ -1544,6 +1593,8 @@ KEYS_RIGHT = [
     [("1", "1", "num"), ("2", "2", "num"), ("3", "3", "num"), ("−", "-", "op")],
     [("0", "0", "num"), (".", ".", "num"), ("xⁿ", "^", "op"), ("+", "+", "op")],
     [("(", "(", "op"), (")", ")", "op"), ("x²", "^2", "op"), ("ln", "ln(◊)", "fn")],
+    [("rect", "rect(◊)", "fn"), ("tri", "tri(◊)", "fn"), ("sgn", "sgn(◊)", "fn"),
+     ("sinc", "sinc(◊)", "fn")],
 ]
 # (Beschriftung, Systemgleichung)
 EXAMPLES = [
@@ -1561,6 +1612,8 @@ EXAMPLES = [
     ("Akkumulator Σ x[k]", "Σ(-∞; n; x[k])"),
     ("Mittelwert x[n], x[n−1]", "(x[n]+x[n-1])/2"),
     ("|x(t)|", "|x(t)|"),
+    ("x(t)·u(t)", "x(t)·u(t)"),
+    ("x[n]·u[n] + x[n−1]", "x[n]·u[n]+x[n-1]"),
 ]
 HELP = (
     "x ist nur der Platzhalter für ein beliebiges Eingangssignal – eingegeben wird das System, "
@@ -1570,7 +1623,8 @@ HELP = (
     "∫(unten; oben; Integrand)   mit τ,  z. B. ∫(−∞; t; x(τ))\n"
     "Σ(unten; oben; Summand)   mit k,  z. B. Σ(n−2; n; x[k])\n"
     "zeitdiskret: n und x[n] verwenden (wird automatisch erkannt)\n"
-    "j imaginäre Einheit,  ∞ unendlich,  σ Sprung,  δ Dirac\n\n"
+    "j imaginäre Einheit,  ∞ unendlich,  σ Sprung,  δ Dirac\n"
+    "u(t), u[n]   fest vorgegebenes Signal (kein Eingang), z. B. x(t)·u(t)\n\n"
     "Malpunkte dürfen fehlen (2x(t), t x(t)), offene Klammern am Ende werden automatisch "
     "geschlossen."
 )
@@ -1700,7 +1754,7 @@ class App(tk.Tk):
                 kp.grid_columnconfigure(col, minsize=px(8))
             else:
                 kp.grid_columnconfigure(col, weight=1, uniform="key")
-        for r in range(5):
+        for r in range(len(KEYS_LEFT)):
             for col, (lbl, tpl, kind) in enumerate(KEYS_LEFT[r]):
                 self._key(kp, lbl, tpl, kind, r, col)
             for col, (lbl, tpl, kind) in enumerate(KEYS_RIGHT[r]):
@@ -1710,9 +1764,9 @@ class App(tk.Tk):
                                                 ("⌫", self.backspace, "act"),
                                                 ("AC", self.clear, "clr"))):
             KeyButton(kp, lbl, cmd, kind=kind, font=(UI, 12)).grid(
-                row=5, column=col, sticky="ew", padx=px(2), pady=px(2))
+                row=len(KEYS_LEFT), column=col, sticky="ew", padx=px(2), pady=px(2))
         KeyButton(kp, "↵   Prüfen", self.commit, kind="enter",
-                  font=(UI_SEMI, 10)).grid(row=5, column=5, columnspan=4, sticky="ew",
+                  font=(UI_SEMI, 10)).grid(row=len(KEYS_LEFT), column=5, columnspan=4, sticky="ew",
                                            padx=px(2), pady=px(2))
 
         c = self._card(inner, "Beispiele")
@@ -2042,6 +2096,8 @@ SELFTEST = [
     ("cos(x(t))", "no", "yes"), ("x(t^2)", "yes", "no"), ("∫(t-1; t; x(τ))", "yes", "yes"),
     ("∫(-∞; t; x(τ)e^(-(t-τ)))", "yes", "yes"), ("x(0)", "yes", "no"),
     ("Σ(n-2; n; x[k])", "yes", "yes"), ("x[2n]", "yes", "no"), ("x[-n]", "yes", "no"),
+    ("x(t)·u(t)", "yes", "no"), ("x[n]u[n]+x[n-1]", "yes", "no"), ("x(t)+u(t)", "no", "no"),
+    ("x(t)^2·u(t)", "no", "no"), ("∫(-∞; t; x(τ)u(τ))", "yes", "no"), ("u(x(t))", "no", "yes"),
 ]
 
 
